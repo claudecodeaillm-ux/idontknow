@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./assets/style.css?v=2">
+<link rel="stylesheet" href="./assets/style.css?v=3">
 </head>
 <body>
 <div class="app" id="app">
@@ -104,7 +104,7 @@
 
   <footer class="foot">
     <p>AI 생성 모델 없이, 한국어 형태소 분석 · BM25 · 섀넌 엔트로피 · 베이즈 갱신으로만 동작합니다.</p>
-    <p class="muted">사전 데이터: 한국어 위키백과 · 위키낱말사전 (CC BY-SA 4.0)</p>
+    <p class="muted">사전 데이터: 한국어 위키백과 · 위키낱말사전 (CC BY-SA 4.0) · 나무위키 2021-03-01 덤프 (CC BY-NC-SA 2.0)</p>
   </footer>
 </div>
 
@@ -154,7 +154,10 @@
       <div class="kv">
         <span>사이트</span><b>idontknow.qd.je</b>
       </div>
-      <label class="field">Supabase URL
+      <label class="field">Worker API URL
+        <input id="workerUrl" type="url" spellcheck="false" placeholder="https://...workers.dev">
+      </label>
+      <label class="field">Supabase URL (예전 공유 DB)
         <input id="suUrl" type="url" spellcheck="false">
       </label>
       <label class="field">Supabase Publishable Key
@@ -164,7 +167,7 @@
         <button class="ghost" id="resetBtn">로컬 학습 초기화</button>
         <button class="primary" id="saveSettings">저장 후 동기화</button>
       </div>
-      <p class="muted small">키를 비우면 로컬 모드로만 동작합니다. Publishable Key는 브라우저 공개용 키입니다.</p>
+      <p class="muted small">Worker API를 비우면 로컬 모드로만 동작합니다(내 기기 6만 건). 서버를 연결하면 50만 건 이상에서 후보를 받아옵니다.</p>
     </div>
   </div>
 </div>

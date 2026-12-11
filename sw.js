@@ -1,5 +1,5 @@
 /* 역방향 찾기 서비스 워커 — 앱 셸 + 데이터 팩 캐시 */
-const VERSION = 'rf-v2-2026-12-11';
+const VERSION = 'rf-v3-2026-12-11-hybrid';
 const SHELL = [
   './',
   './index.html',
