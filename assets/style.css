@@ -195,6 +195,8 @@ body {
 .muted { color: var(--muted); }
 .small { font-size: 11.5px; }
 
+[hidden] { display: none !important; }
+
 /* modal */
 .modal {
   position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
