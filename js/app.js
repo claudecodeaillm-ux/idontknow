@@ -4,7 +4,10 @@
 
   var DEFAULTS = {
     url: 'https://ypmgckrcotfrrvgbjefi.supabase.co',
-    key: 'sb_publishable_5BkE0qApLc6_Adh4_YU8DA_dc4LcOnd'
+    key: 'sb_publishable_5BkE0qApLc6_Adh4_YU8DA_dc4LcOnd',
+    // Cloudflare Worker 배포 주소(wrangler deploy 후 나온 URL을 여기에 넣거나 설정 화면에서 입력).
+    // 비어 있으면 로컬 모드로만 동작한다.
+    worker: 'https://reverse-finder-api.claudecodeaillm.workers.dev'
   };
   var PACK_ORDER = ['00', '07', '08', '01', '02', '03', '04', '05', '06'];
 
@@ -18,6 +21,11 @@
     total: 0,
     sharedCount: 0,
     supa: null,
+    cloud: null,
+    cloudStats: null,
+    cloudTried: false,
+    lastHits: 0,
+    searchSeq: 0,
     known: new Set(),
     pending: []
   };
@@ -56,13 +64,58 @@
     return fresh.length;
   }
 
+  function compact(n) {
+    if (!n) return '0';
+    if (n >= 10000) return (Math.round(n / 1000) / 10).toFixed(1).replace(/\.0$/, '') + '만';
+    return fmt(n);
+  }
+
   function updateCount() {
     var n = state.model ? state.model.N : 0;
     state.total = n;
-    el.dbCount.textContent = fmt(n);
+    // 서버(Turso)에 연결되면 배지는 전체 DB 건수를 보여준다
+    var shown = state.cloudStats && state.cloudStats.total ? state.cloudStats.total : n;
+    el.dbCount.textContent = state.cloudStats ? compact(shown) : fmt(shown);
+    el.dbPill.title = state.cloudStats
+      ? '서버 DB ' + fmt(shown) + '건 (내 기기 ' + fmt(n) + '건)'
+      : '현재 검색 가능한 항목 ' + fmt(n) + '건';
     el.loadText.textContent = state.loading > 0
       ? '불러오는 중 ' + fmt(n) + '개'
-      : '검색 준비 완료';
+      : (state.cloudStats ? '서버 검색 연결됨' : '검색 준비 완료');
+  }
+
+  /* --------------------------------------------------------- 서버(Turso) 연동 */
+  async function syncCloud() {
+    if (!state.cloud || !state.cloud.ready) {
+      setSync('warn', '로컬 모드 · 서버 미설정');
+      updateCount();
+      return;
+    }
+    try {
+      var st = await state.cloud.stats();
+      state.cloudStats = st;
+      updateCount();
+      setSync('on', '서버 연결됨 · 전체 ' + fmt(st.total) + '건');
+      loadCloudRecent();
+    } catch (e) {
+      state.cloudStats = null;
+      setSync('warn', '서버 연결 실패 · 로컬 모드');
+    }
+  }
+
+  async function loadCloudRecent() {
+    if (!state.cloud || !state.cloud.ready) return;
+    try {
+      var res = await state.cloud.recent(8);
+      var items = (res.items || []).filter(function (r) { return r.chosen_title; });
+      if (!items.length) return;
+      el.feed.hidden = false;
+      el.feedList.innerHTML = items.map(function (r) {
+        return '<li><b>' + esc(r.chosen_title) + '</b><em>' + esc(r.feedback === 'learn' ? '직접 등록' : '확인') +
+          '</em><span>' + esc(r.query ? '“' + r.query.slice(0, 18) + '”' : timeAgo(r.created_at)) + '</span></li>';
+      }).join('');
+      el.feedCount.textContent = '서버 ' + fmt(res.items.length) + '건';
+    } catch (e) { /* 최근 목록 실패는 조용히 넘어간다 */ }
   }
 
   async function boot() {
@@ -71,7 +124,8 @@
       ask: $('askPanel'), askText: $('askText'), askStep: $('askStep'),
       answers: $('answers'), entropyRing: $('entropyRing'), entropyPct: $('entropyPct'),
       undo: $('undoBtn'), skip: $('skipBtn'),
-      dbCount: $('dbCount'), loadText: $('loadText'), syncDot: $('syncDot'), syncText: $('syncText'),
+      dbCount: $('dbCount'), dbPill: $('dbPill'), loadText: $('loadText'),
+      syncDot: $('syncDot'), syncText: $('syncText'),
       feed: $('feedPanel'), feedList: $('feedList'), feedCount: $('feedCount'),
       learn: $('learnModal'), learnForm: $('learnForm'), learnName: $('learnName'),
       learnCat: $('learnCat'), learnDesc: $('learnDesc'), learnAlias: $('learnAlias'),
@@ -79,8 +133,10 @@
     };
 
     var cfg = RFStore.config();
-    if (!cfg.url && !cfg.key) cfg = DEFAULTS;
+    if (!cfg.url && !cfg.key) { cfg.url = DEFAULTS.url; cfg.key = DEFAULTS.key; }
+    if (cfg.worker == null) cfg.worker = DEFAULTS.worker;
     state.supa = makeSupa(cfg);
+    state.cloud = makeCloud({ url: cfg.worker });
 
     bindUI();
     renderLoading('시드 데이터를 불러오는 중이에요');
@@ -107,6 +163,7 @@
 
     loadRest();
     loadLearned();
+    syncCloud();
     syncShared();
     registerSW();
     if (new URLSearchParams(location.search).get('learn') === '1') openLearn();
@@ -129,7 +186,7 @@
     }
     state.loading = 0;
     updateCount();
-    if (state.query) runSearch(state.query, true);
+    if (state.query) runSearchLocal(state.query, true);
   }
 
   async function loadLearned() {
@@ -141,6 +198,7 @@
   }
 
   async function syncShared() {
+    if (state.cloudStats) return;   // 서버(Worker)가 연결돼 있으면 그 상태를 유지
     if (!state.supa || !state.supa.ready) {
       setSync('warn', '로컬 모드 · 공유 DB 키 없음');
       return;
@@ -155,9 +213,10 @@
       setSync('on', state.sharedCount
         ? '공유 DB 연결됨 · 최근 학습 ' + fmt(state.sharedCount) + '건'
         : '공유 DB 연결됨 · 아직 학습 0건');
-      if (added && state.query) runSearch(state.query, true);
+      if (added && state.query) runSearchLocal(state.query, true);
       renderSharedFeed(rows.slice(0, 4));
     } catch (e) {
+      if (state.cloudStats) return;
       setSync('warn', e.message && e.message.indexOf('404') >= 0
         ? '공유 DB 준비 안 됨 · schema.sql 실행 필요'
         : '공유 DB 연결 실패 · 로컬 모드');
@@ -186,6 +245,40 @@
     query = (query || '').trim();
     if (!query || !state.model) return;
     state.query = query;
+    runSearchLocal(query, silent);
+    askCloud(query);
+  }
+
+  /* 서버(Turso) 후보를 받아 로컬 엔진에 합친 뒤 다시 순위를 매긴다.
+   * 응답이 늦으면 로컬 결과를 그대로 보여주고, 도착하면 조용히 갱신한다. */
+  var cloudAbort = null;
+  var cloudAdded = 0;
+  function askCloud(query) {
+    if (!state.cloud || !state.cloud.ready) return;
+    var seq = ++state.searchSeq;
+    if (cloudAbort && cloudAbort.abort) cloudAbort.abort();
+    cloudAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    state.cloud.search(query, 40, cloudAbort ? cloudAbort.signal : null).then(function (res) {
+      if (seq !== state.searchSeq) return;
+      if (res && typeof res.total === 'number') state.lastHits = res.total;  // DB 전체 건수와는 별개
+      var rows = (res.results || []).map(function (r) {
+        return [r.title, r.category, r.description || '', r.aliases || [], (r.bits || 0) >>> 0];
+      });
+      if (cloudAdded > 4000) rows = [];   // 세션 중 무한히 쌓이지 않게
+      var added = addEntries(rows);
+      cloudAdded += added;
+      if (added) {
+        updateCount();
+        runSearchLocal(query, true);
+      } else {
+        updateCount();
+      }
+    }).catch(function () { /* 서버가 없거나 느리면 로컬 결과 유지 */ });
+  }
+
+  function runSearchLocal(query, silent) {
+    query = (query || '').trim();
+    if (!query || !state.model) return;
     var res = state.model.search(query, 60);
     if (!res.results.length) {
       state.session = null;
@@ -375,12 +468,30 @@
     var el2 = $('emptyLearn'); if (el2) el2.onclick = openLearn;
   }
 
+  function attrIndex(attr) {
+    for (var i = 0; i < RFEngine.ATTRS.length; i++) if (RFEngine.ATTRS[i][0] === attr) return i;
+    return null;
+  }
+
+  function sendFeedback(chosenTitle, correct) {
+    var q = state.query;
+    if (state.cloud && state.cloud.ready) {
+      state.cloud.feedback({
+        query: q, chosen: chosenTitle, correct: !!correct,
+        attrIdx: attrIndex((state.session && state.session.asked[0]) || 'thing')
+      }).catch(function () {});
+      return;
+    }
+    state.supa.addLog({ query: q, result: chosenTitle, correct: !!correct,
+      questions: state.session ? state.session.answers.length : 0 });
+    state.supa.bumpAttribute((state.session && state.session.asked[0]) || 'thing', !!correct);
+  }
+
   function confirmTop() {
     if (!state.session || !state.session.order) return;
     var top = state.session.results[state.session.order[0].idx];
     RFStore.addLog({ query: state.query, result: top.entry.t, correct: true, questions: state.session.answers.length });
-    state.supa.addLog({ query: state.query, result: top.entry.t, correct: true, questions: state.session.answers.length });
-    state.supa.bumpAttribute(state.session.asked[0] || 'thing', true);
+    sendFeedback(top.entry.t, true);
     toast('정답을 확인했어요. 같은 설명으로 찾는 사람에게 도움이 됩니다.');
   }
 
@@ -388,7 +499,7 @@
     var row = state.session.results.filter(function (r) { return r.entry.t === title; })[0];
     if (!row) return;
     RFStore.addLog({ query: state.query, result: title, correct: true, questions: state.session.answers.length });
-    state.supa.addLog({ query: state.query, result: title, correct: true, questions: state.session.answers.length });
+    sendFeedback(title, true);
     toast('“' + title + '” 로 기록했어요.');
   }
 
@@ -428,15 +539,26 @@
     state.model.add([entry.t, entry.c, entry.d, entry.a, entry.b]);
     await RFStore.putLearned(entry);
     var shared = false;
-    try {
-      shared = await state.supa.addEntry(entry);
-    } catch (e) {
-      state.pending.push(entry);
+    if (state.cloud && state.cloud.ready) {
+      try {
+        var saved = await state.cloud.learn(Object.assign({ query: state.query }, entry));
+        shared = !!(saved && saved.ok);
+        if (shared && state.cloudStats) state.cloudStats.total = (state.cloudStats.total || 0) + 1;
+      } catch (e) {
+        state.pending.push(entry);
+      }
+    } else {
+      try {
+        shared = await state.supa.addEntry(entry);
+      } catch (e) {
+        state.pending.push(entry);
+      }
     }
     el.learn.hidden = true;
+    updateCount();
     toast(shared
-      ? '공유 DB에 저장했어요 · 지금 ' + fmt(state.model.N) + '개'
-      : '내 기기에 저장했어요 · 공유 DB 연결되면 함께 반영됩니다');
+      ? '서버 DB에 저장했어요 · 전체 ' + fmt(state.cloudStats && state.cloudStats.total || state.model.N) + '건'
+      : '내 기기에 저장했어요 · 서버가 연결되면 함께 반영됩니다');
     renderFeed(await RFStore.allLearned());
     runSearch(name);
     el.query.value = name;
@@ -484,15 +606,22 @@
     if (!cfg.url && !cfg.key) cfg = DEFAULTS;
     $('suUrl').value = cfg.url || '';
     $('suKey').value = cfg.key || '';
+    $('workerUrl').value = (cfg.worker != null ? cfg.worker : DEFAULTS.worker) || '';
     el.settings.hidden = false;
   }
 
   async function saveSettings() {
-    var cfg = { url: $('suUrl').value.trim(), key: $('suKey').value.trim() };
+    var cfg = {
+      url: $('suUrl').value.trim(), key: $('suKey').value.trim(),
+      worker: $('workerUrl').value.trim()
+    };
     RFStore.saveConfig(cfg);
     state.supa = makeSupa(cfg);
+    state.cloud = makeCloud({ url: cfg.worker });
+    state.cloudStats = null;
     el.settings.hidden = true;
-    setSync('', '공유 DB 다시 연결 중');
+    setSync('', '서버 다시 연결 중');
+    await syncCloud();
     await syncShared();
     toast('설정을 저장했어요.');
   }

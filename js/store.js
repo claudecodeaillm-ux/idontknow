@@ -161,6 +161,68 @@
     };
   }
 
+  /* ------------------------------------------------------------- Cloud API
+   * Cloudflare Worker(/api/*) → Turso. URL이 비어 있으면 아무것도 하지 않는다.
+   */
+  function makeCloud(cfg) {
+    var base = (cfg && cfg.url ? String(cfg.url) : '').replace(/\/+$/, '');
+    var ready = !!base;
+
+    function withTimeout(promise, ms, signal) {
+      return new Promise(function (resolve, reject) {
+        var timer = setTimeout(function () { reject(new Error('timeout')); }, ms);
+        if (signal) {
+          signal.addEventListener('abort', function () {
+            clearTimeout(timer);
+            reject(new Error('abort'));
+          });
+        }
+        promise.then(function (v) { clearTimeout(timer); resolve(v); },
+          function (e) { clearTimeout(timer); reject(e); });
+      });
+    }
+
+    function get(path, ms, signal) {
+      if (!ready) return Promise.reject(new Error('no worker url'));
+      return withTimeout(fetch(base + path, {
+        method: 'GET', cache: 'no-store', signal: signal
+      }).then(function (r) {
+        if (!r.ok) throw new Error(path + ' ' + r.status);
+        return r.json();
+      }), ms || 6000);
+    }
+
+    function post(path, body, ms) {
+      if (!ready) return Promise.reject(new Error('no worker url'));
+      return withTimeout(fetch(base + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        if (!r.ok) throw new Error(path + ' ' + r.status);
+        return r.json();
+      }), ms || 8000);
+    }
+
+    return {
+      ready: ready,
+      url: base,
+      stats: function () { return get('/api/stats', 5000); },
+      recent: function (n) { return get('/api/recent?limit=' + (n || 20), 5000); },
+      search: function (q, limit, signal) {
+        return get('/api/search?q=' + encodeURIComponent(q) + '&limit=' + (limit || 40), 6000, signal);
+      },
+      learn: function (entry) {
+        return post('/api/learn', {
+          title: entry.t, category: entry.c, description: entry.d,
+          aliases: entry.a || [], bits: entry.b >>> 0, query: entry.query || ''
+        });
+      },
+      feedback: function (payload) { return post('/api/feedback', payload, 6000); }
+    };
+  }
+
   global.RFStore = store;
   global.makeSupa = makeSupa;
+  global.makeCloud = makeCloud;
 })(typeof self !== 'undefined' ? self : this);
