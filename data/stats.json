@@ -1,0 +1,186 @@
+{
+ "total": 60082,
+ "dropped": {
+  "disambig": 1453,
+  "dup": 218,
+  "short": 86,
+  "numeric": 20
+ },
+ "byCategory": [
+  [
+   "word",
+   8305
+  ],
+  [
+   "concept",
+   6931
+  ],
+  [
+   "movie",
+   5126
+  ],
+  [
+   "game",
+   4958
+  ],
+  [
+   "drama",
+   4703
+  ],
+  [
+   "singer",
+   4174
+  ],
+  [
+   "animal",
+   3347
+  ],
+  [
+   "food",
+   3169
+  ],
+  [
+   "idiom",
+   2064
+  ],
+  [
+   "place",
+   1600
+  ],
+  [
+   "music",
+   1558
+  ],
+  [
+   "obj",
+   1415
+  ],
+  [
+   "anime",
+   1384
+  ],
+  [
+   "book",
+   1005
+  ],
+  [
+   "comedian",
+   952
+  ],
+  [
+   "clothing",
+   805
+  ],
+  [
+   "comic",
+   775
+  ],
+  [
+   "plant",
+   707
+  ],
+  [
+   "instrument",
+   701
+  ],
+  [
+   "athlete",
+   668
+  ],
+  [
+   "electro",
+   658
+  ],
+  [
+   "drink",
+   625
+  ],
+  [
+   "toy",
+   574
+  ],
+  [
+   "voice",
+   533
+  ],
+  [
+   "person",
+   501
+  ],
+  [
+   "furniture",
+   463
+  ],
+  [
+   "youtuber",
+   461
+  ],
+  [
+   "boardgame",
+   456
+  ],
+  [
+   "dessert",
+   351
+  ],
+  [
+   "slang",
+   323
+  ],
+  [
+   "model",
+   313
+  ],
+  [
+   "stationery",
+   197
+  ],
+  [
+   "vehicle",
+   154
+  ],
+  [
+   "kitchen",
+   92
+  ],
+  [
+   "webtoon",
+   34
+  ]
+ ],
+ "descChars": 5136256,
+ "attrCoverage": {
+  "thing": 5515,
+  "food": 4145,
+  "drink": 625,
+  "person": 7602,
+  "game": 5414,
+  "video": 11213,
+  "comic": 809,
+  "book": 1005,
+  "animal": 3347,
+  "plant": 707,
+  "place": 1600,
+  "concept": 17300,
+  "music": 1558,
+  "internet": 461,
+  "singer": 4174,
+  "actor": 533,
+  "sport": 668,
+  "kitchen": 92,
+  "electronics": 658,
+  "stationery": 197,
+  "clothing": 805,
+  "toy": 1030,
+  "instrument": 701,
+  "vehicle": 154,
+  "sweet": 940,
+  "korea": 18652,
+  "living": 4054,
+  "small": 3784,
+  "indoor": 2111,
+  "modern": 10290,
+  "artifact": 7252,
+  "slang": 323
+ }
+}

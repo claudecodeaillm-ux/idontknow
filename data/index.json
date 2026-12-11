@@ -1,0 +1,262 @@
+{
+ "v": 1,
+ "built": "2026-12-11",
+ "total": 60082,
+ "attrs": [
+  {
+   "id": "thing",
+   "text": "손으로 만질 수 있는 물건인가요?",
+   "bit": 1
+  },
+  {
+   "id": "food",
+   "text": "먹는 음식인가요?",
+   "bit": 2
+  },
+  {
+   "id": "drink",
+   "text": "마시는 음료인가요?",
+   "bit": 4
+  },
+  {
+   "id": "person",
+   "text": "사람인가요?",
+   "bit": 8
+  },
+  {
+   "id": "game",
+   "text": "게임인가요?",
+   "bit": 16
+  },
+  {
+   "id": "video",
+   "text": "영화·드라마·애니 같은 영상 작품인가요?",
+   "bit": 32
+  },
+  {
+   "id": "comic",
+   "text": "만화나 웹툰인가요?",
+   "bit": 64
+  },
+  {
+   "id": "book",
+   "text": "책인가요?",
+   "bit": 128
+  },
+  {
+   "id": "animal",
+   "text": "동물인가요?",
+   "bit": 256
+  },
+  {
+   "id": "plant",
+   "text": "식물인가요?",
+   "bit": 512
+  },
+  {
+   "id": "place",
+   "text": "장소인가요?",
+   "bit": 1024
+  },
+  {
+   "id": "concept",
+   "text": "개념이나 용어인가요?",
+   "bit": 2048
+  },
+  {
+   "id": "music",
+   "text": "노래나 음악인가요?",
+   "bit": 4096
+  },
+  {
+   "id": "internet",
+   "text": "인터넷 방송인(유튜버·스트리머)인가요?",
+   "bit": 8192
+  },
+  {
+   "id": "singer",
+   "text": "가수인가요?",
+   "bit": 16384
+  },
+  {
+   "id": "actor",
+   "text": "배우인가요?",
+   "bit": 32768
+  },
+  {
+   "id": "sport",
+   "text": "운동이나 스포츠와 관련 있나요?",
+   "bit": 65536
+  },
+  {
+   "id": "kitchen",
+   "text": "주방에서 쓰는 물건인가요?",
+   "bit": 131072
+  },
+  {
+   "id": "electronics",
+   "text": "전자기기인가요?",
+   "bit": 262144
+  },
+  {
+   "id": "stationery",
+   "text": "문구류인가요?",
+   "bit": 524288
+  },
+  {
+   "id": "clothing",
+   "text": "옷이나 패션용품인가요?",
+   "bit": 1048576
+  },
+  {
+   "id": "toy",
+   "text": "장난감이나 취미용품인가요?",
+   "bit": 2097152
+  },
+  {
+   "id": "instrument",
+   "text": "악기인가요?",
+   "bit": 4194304
+  },
+  {
+   "id": "vehicle",
+   "text": "탈것(타고 다니는 것)인가요?",
+   "bit": 8388608
+  },
+  {
+   "id": "sweet",
+   "text": "단맛이 나는 음식인가요?",
+   "bit": 16777216
+  },
+  {
+   "id": "korea",
+   "text": "한국과 관련이 있나요?",
+   "bit": 33554432
+  },
+  {
+   "id": "living",
+   "text": "살아있는 생물인가요?",
+   "bit": 67108864
+  },
+  {
+   "id": "small",
+   "text": "손에 들 수 있을 만큼 작나요?",
+   "bit": 134217728
+  },
+  {
+   "id": "indoor",
+   "text": "집 안에서 쓰는 물건인가요?",
+   "bit": 268435456
+  },
+  {
+   "id": "modern",
+   "text": "2000년 이후에 나온 것인가요?",
+   "bit": 536870912
+  },
+  {
+   "id": "artifact",
+   "text": "사람이 만든 물건인가요?",
+   "bit": 1073741824
+  },
+  {
+   "id": "slang",
+   "text": "신조어나 유행어인가요?",
+   "bit": 2147483648
+  }
+ ],
+ "catNames": {
+  "obj": "사물",
+  "stationery": "문구",
+  "kitchen": "주방",
+  "electro": "가전",
+  "furniture": "생활",
+  "clothing": "패션",
+  "toy": "취미",
+  "instrument": "악기",
+  "vehicle": "탈것",
+  "food": "음식",
+  "dessert": "디저트",
+  "drink": "음료",
+  "youtuber": "유튜버",
+  "singer": "가수",
+  "actor": "배우",
+  "comedian": "코미디언",
+  "voice": "성우",
+  "writer": "작가",
+  "athlete": "운동선수",
+  "model": "모델",
+  "person": "인물",
+  "game": "게임",
+  "boardgame": "보드게임",
+  "movie": "영화",
+  "idiom": "사자성어",
+  "word": "단어",
+  "drama": "드라마",
+  "anime": "애니",
+  "comic": "만화",
+  "webtoon": "웹툰",
+  "book": "책",
+  "music": "음악",
+  "animal": "동물",
+  "plant": "식물",
+  "place": "장소",
+  "concept": "개념",
+  "slang": "신조어"
+ },
+ "packs": [
+  {
+   "f": "packs/00.json",
+   "n": 10444,
+   "label": "생활·음식",
+   "kb": 2884
+  },
+  {
+   "f": "packs/07.json",
+   "n": 2064,
+   "label": "사자성어·속담",
+   "kb": 268
+  },
+  {
+   "f": "packs/08.json",
+   "n": 8305,
+   "label": "사전 어휘",
+   "kb": 950
+  },
+  {
+   "f": "packs/01.json",
+   "n": 10396,
+   "label": "게임·동식물",
+   "kb": 2899
+  },
+  {
+   "f": "packs/02.json",
+   "n": 7141,
+   "label": "인물",
+   "kb": 1616
+  },
+  {
+   "f": "packs/03.json",
+   "n": 5126,
+   "label": "영화",
+   "kb": 1249
+  },
+  {
+   "f": "packs/04.json",
+   "n": 8075,
+   "label": "드라마·만화·음악",
+   "kb": 1919
+  },
+  {
+   "f": "packs/05.json",
+   "n": 6931,
+   "label": "개념",
+   "kb": 1946
+  },
+  {
+   "f": "packs/06.json",
+   "n": 1600,
+   "label": "장소",
+   "kb": 453
+  }
+ ]
+}
