@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./assets/style.css?v=4">
+<link rel="stylesheet" href="./assets/style.css?v=5">
 </head>
 <body>
 <div class="app" id="app">
@@ -56,7 +56,7 @@
       </div>
       <div class="status-line">
         <span class="dot" id="syncDot" aria-hidden="true"></span>
-        <span id="syncText">시드 DB로 바로 시작</span>
+        <span id="syncText">정적 샤드(53.8만 건) 연결 중</span>
         <span class="sep">·</span>
         <span id="loadText">준비 중</span>
       </div>
@@ -154,10 +154,10 @@
       <div class="kv">
         <span>사이트</span><b>idontknow.qd.je</b>
       </div>
-      <label class="field">Worker API URL
-        <input id="workerUrl" type="url" spellcheck="false" placeholder="https://...workers.dev">
+      <label class="field">정적 샤드 URL
+        <input id="shardUrl" type="url" spellcheck="false" placeholder="https://idontknow-shards.pages.dev">
       </label>
-      <label class="field">Supabase URL (예전 공유 DB)
+      <label class="field">Supabase URL (공유 학습 DB)
         <input id="suUrl" type="url" spellcheck="false">
       </label>
       <label class="field">Supabase Publishable Key
@@ -167,15 +167,16 @@
         <button class="ghost" id="resetBtn">로컬 학습 초기화</button>
         <button class="primary" id="saveSettings">저장 후 동기화</button>
       </div>
-      <p class="muted small">Worker API를 비우면 로컬 모드로만 동작합니다(내 기기 6만 건). 서버를 연결하면 50만 건 이상에서 후보를 받아옵니다.</p>
+      <p class="muted small">정적 샤드 URL을 비우면 내 기기 데이터(6만 건)로만 검색합니다. 기본값은 Cloudflare Pages에 올린 전체 538,035건 샤드입니다.</p>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="./js/engine.js?v=4"></script>
-<script src="./js/store.js?v=4"></script>
-<script src="./js/app.js?v=4" defer></script>
+<script src="./js/engine.js?v=5"></script>
+<script src="./js/store.js?v=5"></script>
+<script src="./js/shards.js?v=5"></script>
+<script src="./js/app.js?v=5" defer></script>
 </body>
 </html>

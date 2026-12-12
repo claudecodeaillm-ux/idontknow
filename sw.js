@@ -1,11 +1,12 @@
 /* 역방향 찾기 서비스 워커 — 앱 셸 + 데이터 팩 캐시 */
-const VERSION = 'rf-v4-2026-12-12-turso-live';
+const VERSION = 'rf-v5-2026-12-12-shards';
 const SHELL = [
   './',
   './index.html',
   './assets/style.css',
   './js/engine.js',
   './js/store.js',
+  './js/shards.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon.svg',
@@ -46,7 +47,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // Supabase 등 외부 요청은 그대로
+  if (url.origin !== location.origin) return; // 정적 샤드(pages.dev)·Supabase 등 외부 요청은 그대로
 
   if (req.mode === 'navigate') {
     event.respondWith(
