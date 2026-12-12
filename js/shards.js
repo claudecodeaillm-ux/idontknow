@@ -198,7 +198,14 @@
     function fetchJSON(url) {
       return fetch(url, { cache: 'force-cache' }).then(function (r) {
         if (!r.ok) throw new Error(url + ' ' + r.status);
-        return r.json();
+        // 없는 샤드는 호스팅이 200 + index.html 로 답할 수 있다 → 빈 객체로 본다
+        var ct = (r.headers && r.headers.get) ? (r.headers.get('content-type') || '') : '';
+        if (ct && ct.indexOf('json') < 0) return {};
+        return r.text().then(function (t) {
+          var head = t.slice(0, 1);
+          if (head !== '{') return {};
+          return JSON.parse(t);
+        });
       });
     }
 
