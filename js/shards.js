@@ -191,12 +191,13 @@
     var base = String(cfg.base || cfg.url || '').replace(/\/+$/, '');
     var ready = !!base;
     var metaPromise = null;
+    var shardVer = '';
     var tCache = new Map();
     var eCache = new Map();
     var stats = { tokenFetches: 0, entryFetches: 0 };
 
-    function fetchJSON(url) {
-      return fetch(url, { cache: 'force-cache' }).then(function (r) {
+    function fetchJSON(url, noCache) {
+      return fetch(url, { cache: noCache ? 'no-cache' : 'force-cache' }).then(function (r) {
         if (!r.ok) throw new Error(url + ' ' + r.status);
         // 없는 샤드는 호스팅이 200 + index.html 로 답할 수 있다 → 빈 객체로 본다
         var ct = (r.headers && r.headers.get) ? (r.headers.get('content-type') || '') : '';
@@ -211,7 +212,8 @@
 
     function meta() {
       if (!metaPromise) {
-        metaPromise = fetchJSON(base + '/meta.json').then(function (m) {
+        metaPromise = fetchJSON(base + '/meta.json', true).then(function (m) {
+          shardVer = String((m && m.totalEntries) || '') + '-' + String((m && m.bucketSize) || '');
           return m;
         }, function (e) {
           metaPromise = null;
@@ -226,7 +228,8 @@
       var key = kind + '/' + name;
       var hit = cache.get(key);
       if (hit) return hit;
-      var p = fetchJSON(base + '/' + kind + '/' + name + '.json');
+      var qs = shardVer ? ('?v=' + encodeURIComponent(shardVer)) : '';
+      var p = fetchJSON(base + '/' + kind + '/' + name + '.json' + qs, false);
       cache.set(key, p);
       p.then(function () {
         stats[kind === 't' ? 'tokenFetches' : 'entryFetches']++;
