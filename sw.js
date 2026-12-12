@@ -1,5 +1,5 @@
 /* 역방향 찾기 서비스 워커 — 앱 셸 + 데이터 팩 캐시 */
-const VERSION = 'rf-v3-2026-12-11-hybrid';
+const VERSION = 'rf-v4-2026-12-12-turso-live';
 const SHELL = [
   './',
   './index.html',
@@ -30,6 +30,12 @@ self.addEventListener('activate', (event) => {
       Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 function isData(url) {
