@@ -212,7 +212,8 @@
 
     function meta() {
       if (!metaPromise) {
-        metaPromise = fetchJSON(base + '/meta.json', true).then(function (m) {
+        var bust = Math.floor(Date.now() / 60000);
+        metaPromise = fetchJSON(base + '/meta.json?_=' + bust, true).then(function (m) {
           shardVer = String((m && m.totalEntries) || '') + '-' + String((m && m.bucketSize) || '');
           return m;
         }, function (e) {
