@@ -5,9 +5,10 @@
   var DEFAULTS = {
     url: 'https://ypmgckrcotfrrvgbjefi.supabase.co',
     key: 'sb_publishable_5BkE0qApLc6_Adh4_YU8DA_dc4LcOnd',
-    // Cloudflare Worker 배포 주소(wrangler deploy 후 나온 URL을 여기에 넣거나 설정 화면에서 입력).
-    // 비어 있으면 로컬 모드로만 동작한다.
-    worker: 'https://reverse-finder-api.claudecodeaillm.workers.dev'
+    // 정적 샤드(Cloudflare Pages) — 538,035건 전체를 서버 DB 없이 검색한다.
+    shards: 'https://idontknow-shards.pages.dev',
+    // 예전 Turso Worker. 비워 두면 쓰지 않는다(샤드가 기본 백엔드).
+    worker: ''
   };
   var PACK_ORDER = ['00', '07', '08', '01', '02', '03', '04', '05', '06'];
 
@@ -21,6 +22,8 @@
     total: 0,
     sharedCount: 0,
     supa: null,
+    shards: null,
+    shardStats: null,
     cloud: null,
     cloudStats: null,
     cloudTried: false,
@@ -73,49 +76,38 @@
   function updateCount() {
     var n = state.model ? state.model.N : 0;
     state.total = n;
-    // 서버(Turso)에 연결되면 배지는 전체 DB 건수를 보여준다
+    // 정적 샤드에 연결되면 배지는 전체 DB 건수(53.8만)를 보여준다
     var shown = state.cloudStats && state.cloudStats.total ? state.cloudStats.total : n;
     el.dbCount.textContent = state.cloudStats ? compact(shown) : fmt(shown);
     el.dbPill.title = state.cloudStats
-      ? '서버 DB ' + fmt(shown) + '건 (내 기기 ' + fmt(n) + '건)'
+      ? '전체 DB ' + fmt(shown) + '건 (샤드·내 기기 ' + fmt(n) + '건)'
       : '현재 검색 가능한 항목 ' + fmt(n) + '건';
     el.loadText.textContent = state.loading > 0
       ? '불러오는 중 ' + fmt(n) + '개'
-      : (state.cloudStats ? '서버 검색 연결됨' : '검색 준비 완료');
+      : (state.cloudStats ? '전체 ' + fmt(shown) + '건 검색' : '검색 준비 완료');
   }
 
-  /* --------------------------------------------------------- 서버(Turso) 연동 */
-  async function syncCloud() {
-    if (!state.cloud || !state.cloud.ready) {
-      setSync('warn', '로컬 모드 · 서버 미설정');
+  /* --------------------------------------------------------- 정적 샤드 연동 */
+  async function syncShards() {
+    if (!state.shards || !state.shards.ready) {
+      setSync('warn', '로컬 모드 · 샤드 미설정');
       updateCount();
-      return;
+      return false;
     }
     try {
-      var st = await state.cloud.stats();
-      state.cloudStats = st;
+      var st = await state.shards.stats();
+      state.shardStats = st;
+      state.cloudStats = { total: st.totalEntries || 0 };
       updateCount();
-      setSync('on', '서버 연결됨 · 전체 ' + fmt(st.total) + '건');
-      loadCloudRecent();
+      setSync('on', '정적 샤드 연결됨 · 전체 ' + fmt(st.totalEntries) + '건');
+      return true;
     } catch (e) {
+      state.shardStats = null;
       state.cloudStats = null;
-      setSync('warn', '서버 연결 실패 · 로컬 모드');
+      updateCount();
+      setSync('warn', '샤드 연결 실패 · 내 기기 데이터로 검색');
+      return false;
     }
-  }
-
-  async function loadCloudRecent() {
-    if (!state.cloud || !state.cloud.ready) return;
-    try {
-      var res = await state.cloud.recent(8);
-      var items = (res.items || []).filter(function (r) { return r.chosen_title; });
-      if (!items.length) return;
-      el.feed.hidden = false;
-      el.feedList.innerHTML = items.map(function (r) {
-        return '<li><b>' + esc(r.chosen_title) + '</b><em>' + esc(r.feedback === 'learn' ? '직접 등록' : '확인') +
-          '</em><span>' + esc(r.query ? '“' + r.query.slice(0, 18) + '”' : timeAgo(r.created_at)) + '</span></li>';
-      }).join('');
-      el.feedCount.textContent = '서버 ' + fmt(res.items.length) + '건';
-    } catch (e) { /* 최근 목록 실패는 조용히 넘어간다 */ }
   }
 
   async function boot() {
@@ -134,8 +126,10 @@
 
     var cfg = RFStore.config();
     if (!cfg.url && !cfg.key) { cfg.url = DEFAULTS.url; cfg.key = DEFAULTS.key; }
+    if (cfg.shards == null) cfg.shards = DEFAULTS.shards;   // 빈 문자열은 '샤드 없이 로컬만'
     if (cfg.worker == null) cfg.worker = DEFAULTS.worker;
     state.supa = makeSupa(cfg);
+    state.shards = RFShards.makeShards({ base: cfg.shards });
     state.cloud = makeCloud({ url: cfg.worker });
 
     bindUI();
@@ -163,8 +157,7 @@
 
     loadRest();
     loadLearned();
-    syncCloud();
-    syncShared();
+    syncShards().then(syncShared);
     registerSW();
     if (new URLSearchParams(location.search).get('learn') === '1') openLearn();
   }
@@ -198,9 +191,8 @@
   }
 
   async function syncShared() {
-    if (state.cloudStats) return;   // 서버(Worker)가 연결돼 있으면 그 상태를 유지
     if (!state.supa || !state.supa.ready) {
-      setSync('warn', '로컬 모드 · 공유 DB 키 없음');
+      if (!state.cloudStats) setSync('warn', '로컬 모드 · 공유 DB 키 없음');
       return;
     }
     try {
@@ -210,9 +202,15 @@
         return [r.title, r.category, r.description || '', r.aliases || [], (r.bits || 0) >>> 0];
       });
       var added = addEntries(list);
-      setSync('on', state.sharedCount
-        ? '공유 DB 연결됨 · 최근 학습 ' + fmt(state.sharedCount) + '건'
-        : '공유 DB 연결됨 · 아직 학습 0건');
+      if (!state.cloudStats) {
+        setSync('on', state.sharedCount
+          ? '공유 DB 연결됨 · 최근 학습 ' + fmt(state.sharedCount) + '건'
+          : '공유 DB 연결됨 · 아직 학습 0건');
+      } else if (state.sharedCount) {
+        // 샤드 상태 줄은 그대로 두고, 공유 학습 건수는 배지 툴팁과 피드에 붙인다
+        el.dbPill.title = '전체 DB ' + fmt(state.cloudStats.total) + '건 · 공유 학습 ' + fmt(state.sharedCount) + '건';
+        el.feedCount.textContent = el.feedCount.textContent || '공유 학습 ' + fmt(state.sharedCount) + '건';
+      }
       if (added && state.query) runSearchLocal(state.query, true);
       renderSharedFeed(rows.slice(0, 4));
     } catch (e) {
@@ -246,34 +244,35 @@
     if (!query || !state.model) return;
     state.query = query;
     runSearchLocal(query, silent);
-    askCloud(query);
+    askShards(query);
   }
 
-  /* 서버(Turso) 후보를 받아 로컬 엔진에 합친 뒤 다시 순위를 매긴다.
-   * 응답이 늦으면 로컬 결과를 그대로 보여주고, 도착하면 조용히 갱신한다. */
-  var cloudAbort = null;
-  var cloudAdded = 0;
-  function askCloud(query) {
-    if (!state.cloud || !state.cloud.ready) return;
+  /* 정적 샤드(538,035건)에서 후보를 받아온다.
+   * 응답이 늦으면 로컬(내 기기 6만 건) 결과를 그대로 보여주고, 도착하면 순위를 갱신한다. */
+  function askShards(query) {
+    if (!state.shards || !state.shards.ready) return;
     var seq = ++state.searchSeq;
-    if (cloudAbort && cloudAbort.abort) cloudAbort.abort();
-    cloudAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    state.cloud.search(query, 40, cloudAbort ? cloudAbort.signal : null).then(function (res) {
+    state.shards.search(query, { limit: 60 }).then(function (res) {
       if (seq !== state.searchSeq) return;
-      if (res && typeof res.total === 'number') state.lastHits = res.total;  // DB 전체 건수와는 별개
-      var rows = (res.results || []).map(function (r) {
-        return [r.title, r.category, r.description || '', r.aliases || [], (r.bits || 0) >>> 0];
-      });
-      if (cloudAdded > 4000) rows = [];   // 세션 중 무한히 쌓이지 않게
-      var added = addEntries(rows);
-      cloudAdded += added;
-      if (added) {
-        updateCount();
-        runSearchLocal(query, true);
-      } else {
-        updateCount();
-      }
-    }).catch(function () { /* 서버가 없거나 느리면 로컬 결과 유지 */ });
+      if (res && typeof res.total === 'number') state.lastHits = res.total;
+      if (!res || !res.results || !res.results.length) { updateCount(); return; }
+      applyShardResults(query, res);
+    }).catch(function () { /* 샤드가 없거나 느리면 로컬 결과 유지 */ });
+  }
+
+  /* 샤드 후보(전체 53.8만 건)를 내 기기 모델에 더한 뒤 엔진으로 다시 순위를 매긴다.
+   * 샤드의 토큰 점수는 후보를 고르는 데만 쓰고, 최종 순위는 낱말·문자열 일치까지
+   * 보는 로컬 엔진 점수로 정한다(문장 일치가 강한 질의에서 이쪽이 정확하다). */
+  var shardAdded = 0;
+  function applyShardResults(query, res) {
+    var rows = (res.results || []).map(function (r) {
+      return [r.title, r.category, r.description || '', r.aliases || [], (r.bits || 0) >>> 0];
+    });
+    if (shardAdded > 6000) rows = [];      // 세션 중 모델이 무한히 커지지 않게
+    var added = addEntries(rows);
+    shardAdded += added;
+    updateCount();
+    if (added) runSearchLocal(query, true);
   }
 
   function runSearchLocal(query, silent) {
@@ -606,22 +605,25 @@
     if (!cfg.url && !cfg.key) cfg = DEFAULTS;
     $('suUrl').value = cfg.url || '';
     $('suKey').value = cfg.key || '';
-    $('workerUrl').value = (cfg.worker != null ? cfg.worker : DEFAULTS.worker) || '';
+    $('shardUrl').value = (cfg.shards != null ? cfg.shards : DEFAULTS.shards) || '';
     el.settings.hidden = false;
   }
 
   async function saveSettings() {
     var cfg = {
       url: $('suUrl').value.trim(), key: $('suKey').value.trim(),
-      worker: $('workerUrl').value.trim()
+      shards: $('shardUrl').value.trim(),
+      worker: RFStore.config().worker || ''
     };
     RFStore.saveConfig(cfg);
     state.supa = makeSupa(cfg);
+    state.shards = RFShards.makeShards({ base: cfg.shards });
     state.cloud = makeCloud({ url: cfg.worker });
     state.cloudStats = null;
+    state.shardStats = null;
     el.settings.hidden = true;
-    setSync('', '서버 다시 연결 중');
-    await syncCloud();
+    setSync('', '샤드 다시 연결 중');
+    await syncShards();
     await syncShared();
     toast('설정을 저장했어요.');
   }

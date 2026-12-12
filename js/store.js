@@ -1,4 +1,8 @@
-/* 저장소: IndexedDB(학습 항목) + localStorage(설정) + Supabase REST(공유 DB) */
+/* 저장소: IndexedDB(학습 항목) + localStorage(설정) + Supabase REST(공유 학습 DB)
+ *
+ * 기본 검색 데이터는 정적 샤드(js/shards.js → Cloudflare Pages)에서 받아온다.
+ * 공유 학습(사용자가 등록·확인한 항목)만 Supabase 에 쌓고 함께 검색에 반영한다.
+ */
 (function (global) {
   'use strict';
 
